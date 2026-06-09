@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "IrrigationSystem.Application/1.0.0": {
+        "dependencies": {
+          "IrrigationSystem.Domain": "1.0.0"
+        },
+        "runtime": {
+          "IrrigationSystem.Application.dll": {}
+        }
+      },
+      "IrrigationSystem.Domain/1.0.0": {
+        "runtime": {
+          "IrrigationSystem.Domain.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "IrrigationSystem.Application/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "IrrigationSystem.Domain/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

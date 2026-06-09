@@ -1,0 +1,6 @@
+@IrrigationSystem.Api_HostAddress = http://localhost:5278
+
+GET {{IrrigationSystem.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

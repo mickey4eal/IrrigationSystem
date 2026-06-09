@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IrrigationSystem.Api/IrrigationSystem.Api.csproj" />
+    <Project Path="src/IrrigationSystem.Application/IrrigationSystem.Application.csproj" />
+    <Project Path="src/IrrigationSystem.Domain/IrrigationSystem.Domain.csproj" />
+    <Project Path="src/IrrigationSystem.Infrastructure/IrrigationSystem.Infrastructure.csproj" />
+  </Folder>
+</Solution>
