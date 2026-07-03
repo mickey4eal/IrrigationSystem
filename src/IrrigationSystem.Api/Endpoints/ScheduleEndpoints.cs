@@ -32,6 +32,7 @@ public static class ScheduleEndpoints
                 StartTime = TimeOnly.FromTimeSpan(req.StartTime),
                 DurationSeconds = req.DurationSeconds,
                 Recurrence = req.Recurrence,
+                DayOfWeek = req.Recurrence == RecurrenceType.Weekly ? req.DayOfWeek : null,
                 IsEnabled = true,
                 SkipIfMoistureAbove = req.SkipIfMoistureAbove
             };
@@ -43,7 +44,7 @@ public static class ScheduleEndpoints
             await ScheduleSyncService.RegisterAsync(scheduler, schedule);
 
             return Results.Created($"/schedules/{schedule.Id}", ToDto(schedule));
-        });
+        }).RequireAuthorization(Roles.Admin);
 
         group.MapDelete("/{id:int}", async (int id, IrrigationDbContext db, ISchedulerFactory schedulerFactory) =>
         {
@@ -56,17 +57,18 @@ public static class ScheduleEndpoints
             db.Schedules.Remove(schedule);
             await db.SaveChangesAsync();
             return Results.NoContent();
-        });
+        }).RequireAuthorization(Roles.Admin);
     }
 
     private static ScheduleDto ToDto(Schedule s) => new(
-        s.Id, s.ZoneId, s.StartTime, s.DurationSeconds, s.Recurrence, s.IsEnabled, s.SkipIfMoistureAbove);
+        s.Id, s.ZoneId, s.StartTime, s.DurationSeconds, s.Recurrence, s.DayOfWeek, s.IsEnabled, s.SkipIfMoistureAbove);
 
     private record ScheduleRequest(
         int ZoneId,
         TimeSpan StartTime,
         int DurationSeconds,
         RecurrenceType Recurrence,
+        DayOfWeek? DayOfWeek,
         double? SkipIfMoistureAbove);
 
     private record ScheduleDto(
@@ -75,6 +77,7 @@ public static class ScheduleEndpoints
         TimeOnly StartTime,
         int DurationSeconds,
         RecurrenceType Recurrence,
+        DayOfWeek? DayOfWeek,
         bool IsEnabled,
         double? SkipIfMoistureAbove);
 }

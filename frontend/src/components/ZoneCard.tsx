@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Zone, SensorReading } from '../types';
 import { activateZone, deactivateZone } from '../api';
+import { isAdmin } from '../auth';
 
 interface Props {
   zone: Zone;
@@ -63,16 +64,18 @@ export function ZoneCard({ zone, readings, onZoneChange }: Props) {
         </div>
       </div>
 
-      <button
-        onClick={handleToggle}
-        className={`w-full py-2 rounded-lg text-sm font-medium transition-colors ${
-          zone.isActive
-            ? 'bg-red-100 text-red-700 hover:bg-red-200'
-            : 'bg-blue-600 text-white hover:bg-blue-700'
-        }`}
-      >
-        {zone.isActive ? 'Deactivate' : 'Activate'}
-      </button>
+      {isAdmin() && (
+        <button
+          onClick={handleToggle}
+          className={`w-full py-2 rounded-lg text-sm font-medium transition-colors ${
+            zone.isActive
+              ? 'bg-red-100 text-red-700 hover:bg-red-200'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
+        >
+          {zone.isActive ? 'Deactivate' : 'Activate'}
+        </button>
+      )}
     </div>
   );
 }

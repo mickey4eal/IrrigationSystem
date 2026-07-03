@@ -80,6 +80,9 @@ namespace IrrigationSystem.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("DayOfWeek")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("DurationSeconds")
                         .HasColumnType("INTEGER");
 
@@ -190,6 +193,37 @@ namespace IrrigationSystem.Infrastructure.Migrations
                     b.HasIndex("ZoneId", "Timestamp");
 
                     b.ToTable("SensorReadings");
+                });
+
+            modelBuilder.Entity("IrrigationSystem.Domain.Entities.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Admin");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("IrrigationSystem.Domain.Entities.Zone", b =>

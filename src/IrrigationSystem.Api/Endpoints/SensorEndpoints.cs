@@ -36,7 +36,7 @@ public static class SensorEndpoints
             db.Sensors.Add(sensor);
             await db.SaveChangesAsync();
             return Results.Created($"/sensors/{sensor.Id}", sensor);
-        });
+        }).RequireAuthorization(Roles.Admin);
 
         group.MapPut("/{id:int}", async (int id, SensorRequest req, IrrigationDbContext db) =>
         {
@@ -51,7 +51,7 @@ public static class SensorEndpoints
             sensor.AlertThresholdMax = req.AlertThresholdMax;
             await db.SaveChangesAsync();
             return Results.Ok(sensor);
-        });
+        }).RequireAuthorization(Roles.Admin);
 
         group.MapDelete("/{id:int}", async (int id, IrrigationDbContext db) =>
         {
@@ -60,7 +60,7 @@ public static class SensorEndpoints
             db.Sensors.Remove(sensor);
             await db.SaveChangesAsync();
             return Results.NoContent();
-        });
+        }).RequireAuthorization(Roles.Admin);
     }
 
     private record SensorRequest(

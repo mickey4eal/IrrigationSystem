@@ -9,6 +9,7 @@ namespace IrrigationSystem.Api.Jobs;
 [DisallowConcurrentExecution]
 public class IrrigationJob(
     IDeviceGateway gateway,
+    IWeatherService weather,
     IServiceScopeFactory scopeFactory,
     ILogger<IrrigationJob> logger) : IJob
 {
@@ -39,6 +40,14 @@ public class IrrigationJob(
             }
         }
 
+        var forecast = await weather.GetForecastAsync(context.CancellationToken);
+        if (forecast.RainExpected)
+        {
+            logger.LogInformation("Zone {ZoneId} skipped — {RainMm}mm rain forecast ({Desc})",
+                zoneId, forecast.RainMmNext, forecast.Description);
+            return;
+        }
+
         logger.LogInformation("Zone {ZoneId} activating for {Duration}s", zoneId, durationSeconds);
         await gateway.ActivateZoneAsync(zoneId, context.CancellationToken);
 
@@ -55,12 +64,14 @@ public class IrrigationJob(
 
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<IrrigationDbContext>();
+            var endedAt = DateTime.UtcNow;
             db.IrrigationEvents.Add(new IrrigationEvent
             {
                 ZoneId = zoneId,
                 StartedAt = startedAt,
-                EndedAt = DateTime.UtcNow,
-                Trigger = IrrigationTrigger.Schedule
+                EndedAt = endedAt,
+                Trigger = IrrigationTrigger.Schedule,
+                WaterUsedLitres = await Services.WaterUsage.ComputeAsync(db, zoneId, startedAt, endedAt)
             });
             await db.SaveChangesAsync();
         }

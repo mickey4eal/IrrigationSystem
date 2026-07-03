@@ -12,6 +12,7 @@ public class IrrigationDbContext(DbContextOptions<IrrigationDbContext> options) 
     public DbSet<Schedule> Schedules => Set<Schedule>();
     public DbSet<IrrigationEvent> IrrigationEvents => Set<IrrigationEvent>();
     public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,6 +21,10 @@ public class IrrigationDbContext(DbContextOptions<IrrigationDbContext> options) 
             e.HasIndex(r => new { r.ZoneId, r.Timestamp });
             e.HasIndex(r => r.Timestamp);
         });
+
+        modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
+        // Existing users predate roles → default them to Admin to preserve access.
+        modelBuilder.Entity<User>().Property(u => u.Role).HasDefaultValue("Admin");
 
         modelBuilder.Entity<Zone>().HasData(
             new Zone { Id = 1, Name = "Front Lawn", SortOrder = 1 },

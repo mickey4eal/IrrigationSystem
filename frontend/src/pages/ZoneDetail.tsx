@@ -7,6 +7,7 @@ import { activateZone, deactivateZone, fetchReadings, fetchZone, updateZone } fr
 import { SensorReading, Zone } from '../types';
 import { HubContext } from '../App';
 import { SensorManager } from '../components/SensorManager';
+import { isAdmin } from '../auth';
 
 type Range = '1h' | '24h' | '7d';
 
@@ -81,6 +82,8 @@ export default function ZoneDetail() {
 
   if (!zone) return <p className="text-gray-500">Loading…</p>;
 
+  const admin = isAdmin();
+
   return (
     <>
       <div className="flex items-center justify-between mb-6">
@@ -100,18 +103,20 @@ export default function ZoneDetail() {
           ) : (
             <h1 className="text-2xl font-bold text-gray-900 mt-1 flex items-center gap-2">
               {zone.name}
-              <button onClick={startEditName} className="text-xs font-normal text-blue-600 hover:underline">edit</button>
+              {admin && <button onClick={startEditName} className="text-xs font-normal text-blue-600 hover:underline">edit</button>}
             </h1>
           )}
         </div>
-        <button
-          onClick={handleToggle}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            zone.isActive ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-blue-600 text-white hover:bg-blue-700'
-          }`}
-        >
-          {zone.isActive ? 'Deactivate' : 'Activate'}
-        </button>
+        {admin && (
+          <button
+            onClick={handleToggle}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              zone.isActive ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-blue-600 text-white hover:bg-blue-700'
+            }`}
+          >
+            {zone.isActive ? 'Deactivate' : 'Activate'}
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
@@ -167,9 +172,11 @@ export default function ZoneDetail() {
         )}
       </div>
 
-      <div className="mt-6">
-        <SensorManager zoneId={zoneId} />
-      </div>
+      {admin && (
+        <div className="mt-6">
+          <SensorManager zoneId={zoneId} />
+        </div>
+      )}
     </>
   );
 }
