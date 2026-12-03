@@ -1,0 +1,24 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+*.publish.xml
+
+# Node / frontend
+node_modules/
+dist/
+frontend/.env.local
+
+# SQLite dev database
+*.db
+*.db-shm
+*.db-wal
+
+# OS
+Thumbs.db
+.DS_Store

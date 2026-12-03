@@ -58,8 +58,20 @@ public class ScheduleSyncService(
         return schedule.Recurrence switch
         {
             RecurrenceType.Daily => $"0 {m} {h} * * ?",
-            RecurrenceType.Weekly => $"0 {m} {h} ? * MON",
+            RecurrenceType.Weekly => $"0 {m} {h} ? * {CronDay(schedule.DayOfWeek ?? DayOfWeek.Monday)}",
             _ => $"0 {m} {h} * * ?"
         };
     }
+
+    private static string CronDay(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Sunday => "SUN",
+        DayOfWeek.Monday => "MON",
+        DayOfWeek.Tuesday => "TUE",
+        DayOfWeek.Wednesday => "WED",
+        DayOfWeek.Thursday => "THU",
+        DayOfWeek.Friday => "FRI",
+        DayOfWeek.Saturday => "SAT",
+        _ => "MON"
+    };
 }

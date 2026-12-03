@@ -1,4 +1,6 @@
 using IrrigationSystem.Application.Interfaces;
+using IrrigationSystem.Domain.Entities;
+using IrrigationSystem.Domain.Enums;
 using IrrigationSystem.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +26,7 @@ public static class ZoneEndpoints
             zone.Description = req.Description;
             await db.SaveChangesAsync();
             return Results.Ok(zone);
-        });
+        }).RequireAuthorization(Roles.Admin);
 
         group.MapGet("/{id:int}/readings", async (int id, DateTime? from, DateTime? to, IrrigationDbContext db) =>
         {
@@ -48,9 +50,15 @@ public static class ZoneEndpoints
             if (zone is null) return Results.NotFound();
             await gateway.ActivateZoneAsync(id);
             zone.IsActive = true;
+            db.IrrigationEvents.Add(new IrrigationEvent
+            {
+                ZoneId = id,
+                StartedAt = DateTime.UtcNow,
+                Trigger = IrrigationTrigger.Manual
+            });
             await db.SaveChangesAsync();
             return Results.Ok(zone);
-        });
+        }).RequireAuthorization(Roles.Admin);
 
         group.MapPost("/{id:int}/deactivate", async (int id, IDeviceGateway gateway, IrrigationDbContext db) =>
         {
@@ -58,9 +66,21 @@ public static class ZoneEndpoints
             if (zone is null) return Results.NotFound();
             await gateway.DeactivateZoneAsync(id);
             zone.IsActive = false;
+
+            var openEvent = await db.IrrigationEvents
+                .Where(e => e.ZoneId == id && e.Trigger == IrrigationTrigger.Manual && e.EndedAt == null)
+                .OrderByDescending(e => e.StartedAt)
+                .FirstOrDefaultAsync();
+            if (openEvent is not null)
+            {
+                openEvent.EndedAt = DateTime.UtcNow;
+                openEvent.WaterUsedLitres = await Services.WaterUsage.ComputeAsync(
+                    db, id, openEvent.StartedAt, openEvent.EndedAt.Value);
+            }
+
             await db.SaveChangesAsync();
             return Results.Ok(zone);
-        });
+        }).RequireAuthorization(Roles.Admin);
     }
 
     private record ZoneUpdateRequest(string Name, string? Description);

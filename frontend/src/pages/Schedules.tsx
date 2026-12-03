@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { createSchedule, deleteSchedule, fetchSchedules, fetchZones } from '../api';
-import { RecurrenceType, Schedule, Zone } from '../types';
+import { DayOfWeek, RecurrenceType, Schedule, Zone } from '../types';
+import { isAdmin } from '../auth';
 
 const RECURRENCES: RecurrenceType[] = ['Daily', 'Weekly'];
+const DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -18,6 +20,7 @@ export default function Schedules() {
   const [startTime, setStartTime] = useState('06:00');
   const [durationMin, setDurationMin] = useState(10);
   const [recurrence, setRecurrence] = useState<RecurrenceType>('Daily');
+  const [dayOfWeek, setDayOfWeek] = useState<DayOfWeek>('Monday');
   const [skipMoisture, setSkipMoisture] = useState('');
   const [error, setError] = useState('');
 
@@ -44,6 +47,7 @@ export default function Schedules() {
         startTime: `${startTime}:00`,
         durationSeconds: Math.max(1, durationMin) * 60,
         recurrence,
+        dayOfWeek: recurrence === 'Weekly' ? dayOfWeek : null,
         skipIfMoistureAbove: skipMoisture.trim() === '' ? null : Number(skipMoisture),
       });
       reload();
@@ -57,10 +61,12 @@ export default function Schedules() {
     reload();
   }
 
+  const admin = isAdmin();
+
   return (
     <>
-      <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">New Schedule</h2>
-      <div className="rounded-xl border border-gray-200 bg-white p-4 mb-8">
+      {admin && <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">New Schedule</h2>}
+      {admin && <div className="rounded-xl border border-gray-200 bg-white p-4 mb-8">
         <div className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col text-xs text-gray-500">
             Zone
@@ -101,6 +107,18 @@ export default function Schedules() {
               {RECURRENCES.map(r => <option key={r} value={r}>{r}</option>)}
             </select>
           </label>
+          {recurrence === 'Weekly' && (
+            <label className="flex flex-col text-xs text-gray-500">
+              Day
+              <select
+                className="mt-1 border border-gray-300 rounded px-2 py-1 text-sm text-gray-800"
+                value={dayOfWeek}
+                onChange={e => setDayOfWeek(e.target.value as DayOfWeek)}
+              >
+                {DAYS.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </label>
+          )}
           <label className="flex flex-col text-xs text-gray-500">
             Skip if moisture &gt; (%)
             <input
@@ -119,7 +137,7 @@ export default function Schedules() {
           </button>
         </div>
         {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
-      </div>
+      </div>}
 
       <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">Scheduled Runs</h2>
       {schedules.length === 0 ? (
@@ -143,15 +161,19 @@ export default function Schedules() {
                   <td className="px-4 py-2 text-gray-800">{zoneName(s.zoneId)}</td>
                   <td className="px-4 py-2 text-gray-800">{s.startTime.slice(0, 5)}</td>
                   <td className="px-4 py-2 text-gray-800">{formatDuration(s.durationSeconds)}</td>
-                  <td className="px-4 py-2 text-gray-800">{s.recurrence}</td>
+                  <td className="px-4 py-2 text-gray-800">
+                    {s.recurrence === 'Weekly' && s.dayOfWeek ? `Weekly (${s.dayOfWeek})` : s.recurrence}
+                  </td>
                   <td className="px-4 py-2 text-gray-800">{s.skipIfMoistureAbove != null ? `${s.skipIfMoistureAbove}%` : '—'}</td>
                   <td className="px-4 py-2 text-right">
-                    <button
-                      onClick={() => handleDelete(s.id)}
-                      className="px-3 py-1 rounded-md text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200"
-                    >
-                      Delete
-                    </button>
+                    {admin && (
+                      <button
+                        onClick={() => handleDelete(s.id)}
+                        className="px-3 py-1 rounded-md text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

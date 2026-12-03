@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { SensorReading, Alert } from '../types';
 import { fetchAlerts } from '../api';
+import { getToken } from '../auth';
+import { API_BASE } from '../config';
 
 export function useIrrigationHub() {
   const [readings, setReadings] = useState<SensorReading[]>([]);
@@ -14,7 +16,9 @@ export function useIrrigationHub() {
     fetchAlerts().then(setAlerts).catch(console.error);
 
     const connection = new signalR.HubConnectionBuilder()
-      .withUrl('http://127.0.0.1:5278/hubs/irrigation')
+      .withUrl(`${API_BASE}/hubs/irrigation`, {
+        accessTokenFactory: () => getToken() ?? '',
+      })
       .withAutomaticReconnect()
       .build();
 
