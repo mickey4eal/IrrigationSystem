@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useIrrigationHub } from './hooks/useIrrigationHub';
+import { fetchAppConfig } from './api';
 import { SensorReading, Alert } from './types';
 import { clearAuth, getUsername, isAdmin } from './auth';
 
@@ -8,6 +10,7 @@ export interface HubContext {
   alerts: Alert[];
   connected: boolean;
   acknowledge: (id: number) => void;
+  useSimulator: boolean | null; // null while the app config is still loading
 }
 
 export default function App() {
@@ -15,6 +18,11 @@ export default function App() {
   const navigate = useNavigate();
   const username = getUsername();
   const admin = isAdmin();
+  const [useSimulator, setUseSimulator] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetchAppConfig().then(c => setUseSimulator(c.useSimulator)).catch(() => setUseSimulator(false));
+  }, []);
 
   function logout() {
     clearAuth();
@@ -30,7 +38,7 @@ export default function App() {
             <Link to="/" className="text-gray-600 hover:text-blue-600 no-underline">Dashboard</Link>
             <Link to="/schedules" className="text-gray-600 hover:text-blue-600 no-underline">Schedules</Link>
             <Link to="/events" className="text-gray-600 hover:text-blue-600 no-underline">Events</Link>
-            {admin && <Link to="/simulator" className="text-gray-600 hover:text-blue-600 no-underline">Simulator</Link>}
+            {admin && useSimulator && <Link to="/simulator" className="text-gray-600 hover:text-blue-600 no-underline">Simulator</Link>}
             {admin && <Link to="/users" className="text-gray-600 hover:text-blue-600 no-underline">Users</Link>}
           </nav>
         </div>
@@ -45,7 +53,7 @@ export default function App() {
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8">
-        <Outlet context={{ readings, alerts, connected, acknowledge } satisfies HubContext} />
+        <Outlet context={{ readings, alerts, connected, acknowledge, useSimulator } satisfies HubContext} />
       </main>
     </div>
   );

@@ -156,6 +156,12 @@ export async function acknowledgeAlert(id: number): Promise<void> {
   if (!res.ok) throw new Error('Failed to acknowledge alert');
 }
 
+export async function fetchAppConfig(): Promise<{ useSimulator: boolean }> {
+  const res = await fetch(`${BASE}/config`);
+  if (!res.ok) throw new Error('Failed to fetch app config');
+  return res.json();
+}
+
 export async function fetchWeather(): Promise<WeatherForecast> {
   const res = await authFetch(`/weather`);
   if (!res.ok) throw new Error('Failed to fetch weather');

@@ -3,6 +3,7 @@ using IrrigationSystem.Api.Hubs;
 using IrrigationSystem.Api.Services;
 using IrrigationSystem.Application.Interfaces;
 using IrrigationSystem.Infrastructure.Persistence;
+using IrrigationSystem.Infrastructure.Serial;
 using IrrigationSystem.Infrastructure.Simulator;
 using IrrigationSystem.Infrastructure.Weather;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -66,11 +67,22 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddDbContext<IrrigationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=irrigation.db"));
 
-// Simulator
-builder.Services.AddSingleton<SimulatorConfig>();
-builder.Services.AddSingleton<SimulatorEngine>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<SimulatorEngine>());
-builder.Services.AddSingleton<IDeviceGateway, SimulatorDeviceGateway>();
+// Device gateway: simulated (default) or real hardware over serial.
+var useSimulator = builder.Configuration.GetValue("UseSimulator", true);
+if (useSimulator)
+{
+    builder.Services.AddSingleton<SimulatorConfig>();
+    builder.Services.AddSingleton<SimulatorEngine>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<SimulatorEngine>());
+    builder.Services.AddSingleton<IDeviceGateway, SimulatorDeviceGateway>();
+}
+else
+{
+    var serialOptions = new SerialOptions();
+    builder.Configuration.GetSection("Serial").Bind(serialOptions);
+    builder.Services.AddSingleton(serialOptions);
+    builder.Services.AddSingleton<IDeviceGateway, SerialDeviceGateway>();
+}
 
 // Broadcast service
 builder.Services.AddHostedService<SensorBroadcastService>();
@@ -137,6 +149,7 @@ app.UseAuthorization();
 
 // Open endpoints (anonymous; everything else requires auth via the fallback policy)
 app.MapAuthEndpoints();
+app.MapGet("/config", () => Results.Ok(new { useSimulator })).AllowAnonymous().WithTags("Config");
 
 // Protected endpoints
 app.MapHub<IrrigationHub>("/hubs/irrigation");
@@ -146,7 +159,8 @@ app.MapSensorEndpoints();
 app.MapAlertEndpoints();
 app.MapEventEndpoints();
 app.MapUsageEndpoints();
-app.MapSimulatorEndpoints();
+if (useSimulator)
+    app.MapSimulatorEndpoints();
 app.MapWeatherEndpoints();
 
 // SPA fallback: any non-API route serves index.html so client-side routing works.

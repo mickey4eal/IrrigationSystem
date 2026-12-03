@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Navigate, useOutletContext } from 'react-router-dom';
 import { activateZone, deactivateZone, fetchZones } from '../api';
 import { HubContext } from '../App';
 import { SensorReading, Zone } from '../types';
@@ -25,7 +25,7 @@ function reading(readings: SensorReading[], zoneId: number, type: SensorReading[
 }
 
 export default function Simulator() {
-  const { readings } = useOutletContext<HubContext>();
+  const { readings, useSimulator } = useOutletContext<HubContext>();
   const [zones, setZones] = useState<Zone[]>([]);
   const [feed, setFeed] = useState<string[]>([]);
   const feedRef = useRef<HTMLDivElement>(null);
@@ -46,6 +46,10 @@ export default function Simulator() {
     const updated = zone.isActive ? await deactivateZone(zone.id) : await activateZone(zone.id);
     setZones(prev => prev.map(z => z.id === updated.id ? updated : z));
   }
+
+  // Hardware mode: no simulator backend — send the user home.
+  if (useSimulator === false) return <Navigate to="/" replace />;
+  if (useSimulator === null) return <p className="text-gray-500">Loading…</p>;
 
   const rows = Math.ceil(zones.length / COLS);
   const width = PAD * 2 + COLS * CELL_W + (COLS - 1) * GAP;
