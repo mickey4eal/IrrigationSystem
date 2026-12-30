@@ -13,10 +13,13 @@ public static class ZoneEndpoints
         var group = app.MapGroup("/zones").WithTags("Zones");
 
         group.MapGet("/", async (IrrigationDbContext db) =>
-            await db.Zones.OrderBy(z => z.SortOrder).ToListAsync());
+            await db.Zones
+                .OrderBy(z => z.SortOrder)
+                .Select(z => new ZoneResponse(z.Id, z.Name, z.Description, z.IsActive, z.SortOrder))
+                .ToListAsync());
 
         group.MapGet("/{id:int}", async (int id, IrrigationDbContext db) =>
-            await db.Zones.FindAsync(id) is { } zone ? Results.Ok(zone) : Results.NotFound());
+            await db.Zones.FindAsync(id) is { } zone ? Results.Ok(ZoneResponse.From(zone)) : Results.NotFound());
 
         group.MapPut("/{id:int}", async (int id, ZoneUpdateRequest req, IrrigationDbContext db) =>
         {
@@ -25,7 +28,7 @@ public static class ZoneEndpoints
             zone.Name = req.Name;
             zone.Description = req.Description;
             await db.SaveChangesAsync();
-            return Results.Ok(zone);
+            return Results.Ok(ZoneResponse.From(zone));
         }).RequireAuthorization(Roles.Admin);
 
         group.MapGet("/{id:int}/readings", async (int id, DateTime? from, DateTime? to, IrrigationDbContext db) =>
@@ -57,7 +60,7 @@ public static class ZoneEndpoints
                 Trigger = IrrigationTrigger.Manual
             });
             await db.SaveChangesAsync();
-            return Results.Ok(zone);
+            return Results.Ok(ZoneResponse.From(zone));
         }).RequireAuthorization(Roles.Admin);
 
         group.MapPost("/{id:int}/deactivate", async (int id, IDeviceGateway gateway, IrrigationDbContext db) =>
@@ -79,9 +82,19 @@ public static class ZoneEndpoints
             }
 
             await db.SaveChangesAsync();
-            return Results.Ok(zone);
+            return Results.Ok(ZoneResponse.From(zone));
         }).RequireAuthorization(Roles.Admin);
     }
 
     private record ZoneUpdateRequest(string Name, string? Description);
+
+    /// <summary>
+    /// What the API returns for a zone. Returning the entity itself fails once an irrigation
+    /// event is tracked: zone → events → zone is an object cycle the JSON serializer rejects.
+    /// </summary>
+    private record ZoneResponse(int Id, string Name, string? Description, bool IsActive, int SortOrder)
+    {
+        public static ZoneResponse From(Zone zone) =>
+            new(zone.Id, zone.Name, zone.Description, zone.IsActive, zone.SortOrder);
+    }
 }
