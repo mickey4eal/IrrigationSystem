@@ -81,6 +81,20 @@ public static class AuthEndpoints
             return Results.NoContent();
         });
 
+        // Admin resets another user's password without knowing the current one.
+        users.MapPost("/{id:int}/password", async (int id, AdminResetPasswordRequest req, IrrigationDbContext db) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.NewPassword))
+                return Results.BadRequest("New password is required");
+
+            var user = await db.Users.FindAsync(id);
+            if (user is null) return Results.NotFound();
+
+            user.PasswordHash = PasswordHasher.Hash(req.NewPassword);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        }).RequireAuthorization(Roles.Admin);
+
         users.MapDelete("/{id:int}", async (int id, HttpContext http, IrrigationDbContext db) =>
         {
             var user = await db.Users.FindAsync(id);
@@ -102,4 +116,6 @@ public static class AuthEndpoints
     private record AuthRequest(string Username, string Password, string? Role);
 
     private record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+    private record AdminResetPasswordRequest(string NewPassword);
 }
