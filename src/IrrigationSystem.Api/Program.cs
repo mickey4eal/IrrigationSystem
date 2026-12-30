@@ -22,7 +22,16 @@ builder.Services.AddSignalR();
 var jwtOptions = new JwtOptions();
 builder.Configuration.GetSection("Jwt").Bind(jwtOptions);
 if (string.IsNullOrWhiteSpace(jwtOptions.Key))
-    jwtOptions.Key = "dev-only-insecure-key-change-me-0123456789abcdef"; // overridden via Jwt:Key config
+{
+    // No signing key configured. Fall back to an insecure dev key only in Development;
+    // anywhere else, refuse to start so a real deployment can never run without its own key.
+    // Supply via environment variable (Jwt__Key), user-secrets, or a secret store — never in committed config.
+    if (builder.Environment.IsDevelopment())
+        jwtOptions.Key = "dev-only-insecure-key-change-me-0123456789abcdef";
+    else
+        throw new InvalidOperationException(
+            "Jwt:Key is not configured. Set it via the Jwt__Key environment variable or a secret store before running outside Development.");
+}
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton<JwtTokenService>();
 
